@@ -1,0 +1,7 @@
+.git
+node_modules
+public
+content
+docs
+.quartz
+quartz/.quartz-cache

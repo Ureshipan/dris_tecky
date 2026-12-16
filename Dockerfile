@@ -1,21 +1,15 @@
-FROM node:22-slim AS builder
-
-# install git to install plugins
-RUN apt-get update && apt-get install -y git && rm -rf /var/lib/apt/lists/*
-
-WORKDIR /usr/src/app
-COPY package.json .
-COPY package-lock.json* .
-COPY .npmrc* .
-COPY quartz/ ./quartz/
-# COPY quartz.lock.json* .
-RUN npm install; npx quartz plugin install
-
-RUN npx quartz plugin add github:quartz-community/bases-page
-RUN npx quartz plugin add github:Requiae/quartz-leaflet-bases-plugin
-
 FROM node:22-slim
-WORKDIR /usr/src/app
-COPY --from=builder /usr/src/app/ /usr/src/app/
-COPY . .
-CMD ["npx", "quartz", "build", "--serve"]
+RUN apt-get update && apt-get install -y --no-install-recommends git ca-certificates && rm -rf /var/lib/apt/lists/*
+WORKDIR /srv/wiki
+COPY package.json package-lock.json .npmrc ./
+RUN npm ci --no-fund --no-audit
+COPY quartz/ quartz/
+COPY quartz.ts quartz.config.yaml quartz.config.default.yaml quillbase.json tsconfig.json ./
+COPY publisher/ publisher/
+RUN node quartz/bootstrap-cli.mjs build -d publisher/sample -o sample-output \
+ && test -s sample-output/index.html && rm -rf sample-output \
+ && node -e "require('fs').writeFileSync('engine',require('crypto').randomUUID())" \
+ && mkdir -p /data && chown node:node /data
+USER node
+ENV WIKI_DATA=/data
+CMD ["node", "publisher/server.mjs"]

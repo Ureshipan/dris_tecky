@@ -1,17 +1,26 @@
-# Quartz v5
+# Quartz wiki with live content releases
 
-> “[One] who works with the door open gets all kinds of interruptions, but [they] also occasionally gets clues as to what the world is and what might be important.” — Richard Hamming
+Публичная вики на базе [Quartz 5](https://github.com/jackyzha0/quartz). Исходники страниц хранятся в ветке **notes**, каталог **content/**. Ветка **v5** содержит только движок, оформление, профиль и код публикации. В GitHub выберите ветку notes, чтобы открыть статьи. Не добавляйте секреты и личные черновики в публичный Git.
 
-Quartz is a set of tools that helps you publish your [digital garden](https://jzhao.xyz/posts/networked-thought) and notes as a website for free.
+## Редактирование
 
-🔗 Read the documentation and get started: https://quartz.jzhao.xyz/
+В [Quillbase](https://github.com/Ureshipan/quillbase) подключите репозиторий по имени владельца и проекта. Настройки берутся из `quillbase.json` в основной ветке. Для ручной работы в отдельной папке используйте `git worktree add ../my-notes notes` (для только что клонированного репозитория может потребоваться `git fetch origin notes:notes`). Сохраняйте статьи и вложения одним коммитом и выполняйте `git push origin notes`. Не запускайте старый update.sh из прежнего клона.
 
-[Join the Discord Community](https://discord.gg/cRFFHYye7t)
+## Как обновляется сайт
 
-## Sponsors
+Приложение принимает только GET/HEAD. Сервер сверяет вершину ветки notes примерно раз в минуту. Чтение `/_release.json` сокращает задержку проверки до 4 секунд. Это публичные метаданные публикации без ключей. Генератору доступен открытый Git по HTTPS. Токен пользователя существует только в редакторе.
 
-<p align="center">
-  <a href="https://github.com/sponsors/jackyzha0">
-    <img src="https://cdn.jsdelivr.net/gh/jackyzha0/jackyzha0/sponsorkit/sponsors.svg" />
-  </a>
-</p>
+Проверенный снимок Git проходит полную генерацию в отдельном процессе. Сервер переключается после проверки главной, страниц, индекса, RSS, sitemap и повторной сверки SHA. При ошибке предыдущая версия доступна. `/readyz` возвращает 200 при наличии действующего выпуска. Статус failed в `/_release.json` означает сбой синхронизации, причина в журнале контейнера. Специальные файлы, симлинки и коллизии URL блокируют обновление. В ветке notes допускаются обычные Markdown, Canvas, Bases и медиа внутри content. Публиковать должны только доверенные авторы, так как Markdown Quartz допускает HTML.
+
+Для исправления восстановите содержимое новым коммитом в notes. При необходимости остановите автопубликацию отдельным образом или отмените ошибочную правку через git revert. Новый образ создаёт собственное пространство выпусков в /data. После обновления можно удалить неиспользуемые каталоги старых образов с учётом срока хранения откатов.
+
+## Новая база
+
+1. Создайте пустой публичный репозиторий на GitHub. Локально настройте Git для коммитов и отправки по SSH.
+2. Из клона ветки v5 запустите `python3 publisher/new-wiki.py owner/new-wiki wiki.example.com "Новая вики" ../new-wiki`. Скрипт создаёт локальный проект с двумя ветками и собственной главной. При желании замените изображения в quartz/static.
+3. В новой папке выполните `git push -u origin v5 notes`. Назначьте v5 основной веткой GitHub. В samoswallow зарегистрируйте её как приложение. Первое имя в домене должно соответствовать поддомену samoswallow. Подготовьте пустую папку для /data с доступом на запись UID 1000. Оставьте автоматическое назначение порта, установите ожидание готовности 420 с и выполните Deploy.
+4. Для деплоя движка можно подключить стандартный подписанный webhook samoswallow для push в v5. Изменения notes подхватываются отдельно, им не нужны Docker build и GitHub Actions. Добавьте новую базу в Quillbase.
+
+## Проверка
+
+Node 22, Git и `npm ci`. Выполните `node quartz/bootstrap-cli.mjs build -d publisher/sample -o sample-output`, затем `node --test publisher/test.mjs`. Генерация в Docker использует подготовленный модуль Quartz из этой сборки. Тема входит в package-lock. Вместо динамических OG-изображений используется общий статический файл. Локальный запуск без публикации портов наружу возможен с `WIKI_HOST=127.0.0.1 WIKI_ENGINE=dev node publisher/server.mjs`. Стандартный путь данных для этого режима — .wiki.
